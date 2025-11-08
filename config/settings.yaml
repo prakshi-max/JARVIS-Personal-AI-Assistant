@@ -1,0 +1,14 @@
+wake_word: "hey jarvis"
+
+vad:
+  aggressiveness: 2  # 0–3
+
+asr:
+  model_size: medium  # medium for better Hindi accuracy
+  compute_type: float16
+  translate_to: none  # stop auto-translation, use natural Hindi
+
+reply:
+  tts_engine: edge-tts
+  voice: auto
+  rate: 0

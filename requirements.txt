@@ -1,0 +1,8 @@
+faster-whisper
+sounddevice
+numpy
+pyttsx3
+pydub
+webrtcvad
+rapidfuzz
+pyyaml

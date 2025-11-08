@@ -1,0 +1,82 @@
+[
+  {
+    "role": "user",
+    "action": "open notepad"
+  },
+  {
+    "role": "assistant",
+    "action": "open_app:notepad"
+  },
+  {
+    "role": "user",
+    "action": "open calculator"
+  },
+  {
+    "role": "assistant",
+    "action": "open_app:chrome"
+  },
+  {
+    "role": "user",
+    "action": "slia s"
+  },
+  {
+    "role": "assistant",
+    "action": "I can't access Gemini right now."
+  },
+  {
+    "role": "user",
+    "action": "hopun kelqtilator"
+  },
+  {
+    "role": "assistant",
+    "action": "I can't access Gemini right now."
+  },
+  {
+    "role": "user",
+    "action": "open chrome"
+  },
+  {
+    "role": "assistant",
+    "action": "open_app:chrome"
+  },
+  {
+    "role": "user",
+    "action": "open note bed"
+  },
+  {
+    "role": "assistant",
+    "action": "open_app:notepad"
+  },
+  {
+    "role": "user",
+    "action": "can you tell me about python?"
+  },
+  {
+    "role": "assistant",
+    "action": "I can't access Gemini right now."
+  },
+  {
+    "role": "user",
+    "action": "open calculator"
+  },
+  {
+    "role": "assistant",
+    "action": "open_app:chrome"
+  },
+  {
+    "role": "user",
+    "action": "open calculator"
+  },
+  {
+    "role": "assistant",
+    "action": "open_app:chrome"
+  },
+  {
+    "role": "user",
+    "action": "open calculator"
+  },
+  {
+    "role": "assistant",
+    "action": "open_app:chrome"
+  }
+]
