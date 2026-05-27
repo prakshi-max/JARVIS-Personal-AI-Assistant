@@ -1,62 +1,133 @@
+# langchain_agent.py — compatible with latest langchain_ollama
 import json
 import re
 from langchain_ollama import OllamaLLM
+from langdetect import detect
 
-# primary model = llama3.2
-def load_model():
+# simple conversation memory
+history_messages = []
+
+def detect_lang_simple(text: str) -> str:
     try:
-        print("[LLM] Using Ollama: llama3.2")
-        return OllamaLLM(model="llama3.2", options={"num_ctx": 2048, "num_predict": 300})
+        lang = detect(text)
+        return "hi" if lang == "hi" else "en"
     except:
-        print("[LLM] llama3.2 failed. Switching to mistral")
-        return OllamaLLM(model="mistral", options={"num_ctx": 2048, "num_predict": 300})
+        return "en"
 
-llm = load_model()
+# -------------------------
+# LOAD MODELS (NO OPTIONS)
+# -------------------------
+def load_llm(model_name="llama3.2"):
+    try:
+        print("[LLM] Loading model:", model_name)
+        return OllamaLLM(model=model_name)   # ← NO OPTIONS ALLOWED
+    except Exception as e:
+        print("[LLM] Failed:", e)
+        return None
 
-# extract JSON
-def extract_json(text):
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group())
-        except:
-            return None
+reason_model = load_llm("llama3.2")
+chat_model   = load_llm("mistral")      # backup chat brain
+
+# -------------------------
+# JSON extraction
+# -------------------------
+def extract_first_json(text: str):
+    if not text:
+        return None
+    start = text.find("{")
+    if start == -1:
+        return None
+
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:i+1]
     return None
 
+def clean_text_answer(text: str):
+    t = re.sub(r'^\s*Answer:\s*', '', text, flags=re.IGNORECASE)
+    t = re.sub(r'\{.*\}$', '', t, flags=re.DOTALL).strip()
+    return t
+
+# -------------------------
+# MAIN AGENT
+# -------------------------
 def run_agent(user_text: str, active_app: str = "", lang_hint: str = ""):
-    prompt = f"""
-You are an offline JARVIS running locally.
+    global history_messages
+
+    if not lang_hint:
+        lang_hint = detect_lang_simple(user_text)
+
+    # decision prompt
+    decision_prompt = f"""
+You are Jarvis. Extract ONLY a single JSON action.
+
 User language: {lang_hint}
 Active app: {active_app}
 
-User request:
-{user_text}
+User said: {user_text}
 
-You MUST respond in this format:
+Valid actions:
+{{
+  "action": "open_app",
+  "target": "chrome"
+}}
+{{
+  "action": "type_text",
+  "text": "some text"
+}}
+{{
+  "action": "copy_text"
+}}
+{{
+  "action": "search_web",
+  "query": "..."
+}}
+{{
+  "action": "answer",
+  "text": "short answer"
+}}
 
-Answer: <natural language reply>
-JSON: {{"action":"...", "text":"...", "target":"...", "query":"..."}}
-
-Valid Actions:
-- open_app
-- type_text
-- search_text
-- search_web
-- answer
-
-If you are unsure, use:
-{{"action":"answer","text":"I am not sure."}}
+Return ONLY JSON. No extra text.
 """
 
     try:
-        response = llm.invoke(prompt)
+        decision_raw = reason_model.invoke(decision_prompt)
     except Exception as e:
-        print("[Jarvis LLM Error]", e)
-        return "LLM error", {"action": "answer", "text": "Error"}
+        print("[Agent Decision Error]:", e)
+        decision_raw = ""
 
-    # extract JSON section
-    json_block = extract_json(response)
-    if json_block is None:
-        json_block = {"action": "answer", "text": response}
+    j = extract_first_json(decision_raw)
 
-    return response, json_block
+    if j:
+        try:
+            action_data = json.loads(j)
+            reply_text = action_data.get("text", "")
+            return reply_text, action_data
+        except:
+            pass
+
+    # fallback → natural chat
+    chat_prompt = f"""
+You are Jarvis. Reply naturally in {lang_hint}.
+
+History:
+{history_messages}
+
+User: {user_text}
+"""
+
+    try:
+        reply = chat_model.invoke(chat_prompt)
+        reply = clean_text_answer(reply)
+    except:
+        reply = "Sorry, I had an error."
+
+    history_messages.append(f"User: {user_text}")
+    history_messages.append(f"Jarvis: {reply}")
+
+    return reply, { "action": "answer", "text": reply }
